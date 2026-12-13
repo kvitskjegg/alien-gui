@@ -1,0 +1,124 @@
+import { Theme } from "theme.slint";
+export { Theme } from "theme.slint";
+import { LineEdit, TextEdit, CheckBox, ScrollView } from "std-widgets.slint";
+component Label inherits Text { color: Theme.foreground; font-size: 14px; vertical-alignment: center; }
+component Muted inherits Label { color: Theme.muted; font-size: 12px; }
+component Action inherits Rectangle {
+    in property <string> label;
+    in property <bool> selected: false;
+    in property <bool> navigation: false;
+    in property <bool> enabled: true;
+    callback clicked;
+    height: 38px;
+    min-width: 100px;
+    background: selected ? Theme.active : touch.has-hover && enabled ? Theme.border : navigation ? Theme.sidebar : Theme.surface;
+    border-color: Theme.border; border-width: navigation && !selected ? 0px : 1px; border-radius: 6px;
+    Label { text: root.label; horizontal-alignment: root.navigation ? left : center; x: root.navigation ? 12px : 0px; width: parent.width - self.x; color: !root.enabled ? Theme.muted : root.selected ? Theme.accent : Theme.foreground; }
+    touch := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
+}
+export struct HistoryEntry { date: string, name: string, folder: string, target: string, success: bool, generated: string }
+export component MainWindow inherits Window {
+    title: "Alien GUI 2.0";
+    icon: @image-url("../alien_gui.png");
+    preferred-width: 1000px; preferred-height: 720px;
+    min-width: 780px; min-height: 650px;
+    background: Theme.background;
+    in-out property <int> page: 0;
+    in-out property <int> format: 0;
+    in-out property <bool> keep-version: true;
+    in-out property <bool> scripts: false;
+    in-out property <bool> verbose: false;
+    in-out property <string> package-path: "";
+    in-out property <string> output-path: "";
+    in-out property <string> info-path: "";
+    in property <string> log: "";
+    in property <string> info: "";
+    in property <[HistoryEntry]> history-rows;
+    in-out property <int> source-format: -1;
+    in-out property <int> default-format: 0;
+    in-out property <string> default-output: "";
+    in-out property <bool> remember-output: false;
+    in-out property <bool> default-keep: true;
+    in-out property <bool> confirm-clear: false;
+    callback source-changed(); callback save-defaults(); callback choose-default(); callback clear-history(); callback open-folder(string); callback website();
+    in property <string> status: "Ready";
+    in property <string> version: "";
+    in property <string> requirements: "";
+    callback refresh-requirements();
+    in property <bool> busy: false;
+    in property <bool> success: false;
+    in property <bool> failed: false;
+    in property <string> activity: "";
+    callback browse-package(); callback browse-output(); callback browse-info();
+    callback convert(); callback inspect(); callback open-output(); callback save-theme(int);
+    VerticalLayout { spacing: 0px;
+        Rectangle { height: 62px; background: Theme.sidebar;
+            HorizontalLayout { padding: 16px; Label { text: "Alien GUI"; font-size: 24px; font-weight: 700; color: Theme.accent; } Muted { text: "Linux Desktop Tools"; horizontal-alignment: right; } }
+        }
+        HorizontalLayout { spacing: 0px; vertical-stretch: 1;
+            Rectangle { width: 200px; background: Theme.sidebar;
+                VerticalLayout { padding: 12px; spacing: 8px;
+                    for name[i] in ["Convert", "Package information", "History", "Settings", "About"]: Action { label: name; navigation: true; selected: root.page == i; enabled: !root.busy; clicked => { root.page = i; } }
+                    Rectangle { vertical-stretch: 1; }
+                }
+            }
+            Rectangle { horizontal-stretch: 1;
+                if root.page == 0: VerticalLayout { padding: 22px; spacing: 10px;
+                    Label { text: "Package converter"; font-size: 24px; font-weight: 700; height: 34px; }
+                    Muted { text: "Linux package conversion made simple."; height: 22px; }
+                    Label { text: "Source package"; height: 24px; }
+                    HorizontalLayout { spacing: 8px; LineEdit { text <=> root.package-path; edited => { root.source-changed(); } horizontal-stretch: 1; enabled: !root.busy; placeholder-text: "Select a package…"; } Action { width: 110px; label: "Browse…"; enabled: !root.busy; clicked => { root.browse-package(); } } }
+                    Label { text: "Target format"; height: 24px; }
+                    HorizontalLayout { spacing: 8px; for name[i] in ["RPM", "DEB", "TGZ"]: Action { label: name; selected: root.format == i; enabled: !root.busy && root.source-format != i; clicked => { root.format = i; } } }
+                    Label { text: "Output directory"; height: 24px; }
+                    HorizontalLayout { spacing: 8px; LineEdit { text <=> root.output-path; horizontal-stretch: 1; enabled: !root.busy; } Action { width: 110px; label: "Browse…"; enabled: !root.busy; clicked => { root.browse-output(); } } }
+                    HorizontalLayout { spacing: 12px; CheckBox { text: "Keep original version"; checked <=> root.keep-version; enabled: !root.busy; } CheckBox { text: "Verbose output"; checked <=> root.verbose; enabled: !root.busy; } }
+                    CheckBox { text: "Convert installation scripts (trusted packages only)"; checked <=> root.scripts; enabled: !root.busy; }
+                    HorizontalLayout { spacing: 8px; Action { label: root.busy ? root.activity + " Converting…" : "Convert package"; selected: true; enabled: !root.busy && root.package-path != "" && root.output-path != ""; clicked => { root.convert(); } } Action { width: 125px; label: "Open folder"; enabled: !root.busy && root.success; clicked => { root.open-output(); } } }
+                    Label { text: root.success ? "✓  " + root.status : root.failed ? "✕  " + root.status : root.status; font-weight: root.success || root.failed ? 700 : 400; color: root.failed ? #e36b6b : root.success ? Theme.success : Theme.foreground; height: 26px; }
+                    TextEdit { text: root.log; read-only: true; vertical-stretch: 1; }
+                }
+                if root.page == 1: VerticalLayout { padding: 22px; spacing: 12px;
+                    Label { text: "Package information"; font-size: 24px; height: 36px; }
+                    HorizontalLayout { spacing: 8px; LineEdit { text <=> root.info-path; horizontal-stretch: 1; enabled: !root.busy; } Action { width: 110px; label: "Browse…"; enabled: !root.busy; clicked => { root.browse-info(); } } Action { width: 105px; label: "Inspect"; enabled: !root.busy && root.info-path != ""; clicked => { root.inspect(); } } }
+                    Muted { text: "Inspect package metadata or list archive contents without installing."; height: 24px; }
+                    TextEdit { text: root.info; read-only: true; vertical-stretch: 1; }
+                }
+                if root.page == 2: VerticalLayout { padding: 22px; spacing: 12px;
+                    HorizontalLayout { Label { text: "Conversion history"; font-size: 24px; height: 38px; horizontal-stretch: 1; } Action { width: 145px; label: "Clear history"; enabled: root.history-rows.length > 0; clicked => { root.confirm-clear = true; } } }
+                    if root.confirm-clear: HorizontalLayout { Label { text: "Delete all conversion history?"; horizontal-stretch: 1; } Action { label: "Cancel"; clicked => { root.confirm-clear = false; } } Action { label: "Delete"; clicked => { root.clear-history(); root.confirm-clear = false; } } }
+                    if root.history-rows.length == 0: Muted { text: "No conversions yet."; height: 35px; }
+                    ScrollView { vertical-stretch: 1; content-width: self.width;
+                        VerticalLayout { spacing: 10px; padding-right: 8px;
+                            for entry in root.history-rows: Rectangle { background: Theme.surface; border-color: Theme.border; border-width: 1px; border-radius: 8px; height: entry.generated == "" ? 132px : 154px;
+                                VerticalLayout { padding: 12px; spacing: 5px;
+                                    HorizontalLayout { Label { text: entry.success ? "✓  Conversion successful" : "✕  Conversion failed"; color: entry.success ? Theme.success : #e36b6b; font-weight: 700; horizontal-stretch: 1; } Muted { text: entry.date; horizontal-alignment: right; } }
+                                    Label { text: entry.name; overflow: elide; font-weight: 600; }
+                                    Muted { text: entry.target; color: Theme.accent; }
+                                    if entry.generated != "": Muted { text: "Generated: " + entry.generated; overflow: elide; }
+                                    HorizontalLayout { Muted { text: entry.folder; overflow: elide; horizontal-stretch: 1; } Action { width: 120px; height: 30px; label: "Open folder"; clicked => { root.open-folder(entry.folder); } } }
+                                }
+                            }
+                        }
+                    }
+                }
+                if root.page == 3: VerticalLayout { padding: 22px; spacing: 12px;
+                    Label { text: "Appearance"; font-size: 24px; height: 36px; }
+                    HorizontalLayout { spacing: 8px; for name[i] in ["Green", "Purple", "Light", "Black"]: Action { label: name; min-width: 65px; selected: Theme.index == i; clicked => { Theme.index = i; root.save-theme(i); } } }
+                    Label { text: "Conversion defaults"; font-size: 20px; height: 38px; }
+                    Label { text: "Default target format"; height: 24px; }
+                    HorizontalLayout { spacing: 8px; for name[i] in ["RPM", "DEB", "TGZ"]: Action { label: name; selected: root.default-format == i; clicked => { root.default-format = i; } } }
+                    Label { text: "Default output directory"; height: 24px; }
+                    HorizontalLayout { LineEdit { text <=> root.default-output; horizontal-stretch: 1; placeholder-text: "Source directory"; } Action { width: 110px; label: "Browse…"; clicked => { root.choose-default(); } } }
+                    CheckBox { text: "Remember last used directory"; checked <=> root.remember-output; }
+                    CheckBox { text: "Keep original version by default"; checked <=> root.default-keep; }
+                    Action { label: "Save settings"; selected: true; clicked => { root.save-defaults(); } }
+                    Muted { text: "Defaults apply when the application is next started."; height: 22px; }
+                    Rectangle { vertical-stretch: 1; }
+                }
+                if root.page == 4: VerticalLayout { padding: 22px; spacing: 8px; HorizontalLayout { spacing: 16px; Image { source: @image-url("../alien_gui.png"); width: 80px; height: 80px; image-fit: contain; } VerticalLayout { horizontal-stretch: 1; spacing: 4px; Label { text: "Alien GUI 2.0"; font-size: 24px; height: 36px; } Label { text: root.version; height: 26px; } } } Label { text: "Linux package conversion made simple."; height: 30px; } Label { text: "Linux Desktop Tools · Bjarte Kaldestad"; height: 30px; } Action { label: "Visit website"; clicked => { root.website(); } } Muted { text: "Rust / Slint · GPL-3.0-or-later"; height: 24px; } HorizontalLayout { Label { text: "System requirements"; font-size: 18px; horizontal-stretch: 1; } Action { width: 110px; label: "Refresh"; clicked => { root.refresh-requirements(); } } } TextEdit { text: root.requirements; read-only: true; min-height: 250px; vertical-stretch: 1; } }
+            }
+        }
+        Rectangle { height: 34px; background: Theme.sidebar; HorizontalLayout { padding-left: 12px; padding-right: 12px; Muted { text: root.busy ? "Working…" : root.status; } Muted { text: "2.0.0"; horizontal-alignment: right; } } }
+    }
+}

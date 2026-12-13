@@ -1,0 +1,8 @@
+/target/
+/dist/
+/vendor/
+/.cargo/
+*.rpm
+*.tar.gz
+*.tar.zst
+*.backup

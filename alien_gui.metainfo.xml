@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>alien-gui.desktop</id>
+  <name>Alien GUI</name>
+  <summary>Linux package conversion made simple</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer_name>Bjarte Kaldestad</developer_name>
+  <description><p>Convert Linux packages between RPM, DEB and TGZ, inspect package information and review conversion history.</p></description>
+  <launchable type="desktop-id">alien-gui.desktop</launchable>
+  <url type="homepage">https://linuxdesktoptools.rf.gd</url>
+  <releases><release version="2.0.0" date="2026-12-13" type="stable"/></releases>
+</component>

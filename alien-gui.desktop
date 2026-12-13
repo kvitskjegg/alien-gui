@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Alien GUI
+Comment=Linux package conversion made simple
+Exec=alien-gui
+Icon=alien_gui
+Terminal=false
+Categories=Utility;
+Keywords=Alien;RPM;DEB;TGZ;Package;Converter;
