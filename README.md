@@ -27,6 +27,25 @@ If you already have the Linux Desktop Tools repository enabled:
 sudo zypper in alien_gui
 ```
 
+### Ubuntu
+
+Alien GUI is also available as a native DEB package for Ubuntu.
+
+**[Download Alien GUI for Ubuntu (64-bit)](https://github.com/kvitskjegg/alien-gui/releases/download/v2.0.1/alien-gui_2.0.0_amd64.deb)**
+
+Install the downloaded package:
+
+```bash
+sudo apt install ./alien-gui_2.0.0_amd64.deb
+```
+
+- Built and tested on Ubuntu 26.04.1 LTS.
+- Native desktop integration.
+- Dependencies handled automatically by APT.
+- No Rust or Cargo installation required.
+
+Other Debian-based distributions have not yet been tested.
+
 ## Features
 
 - Convert between RPM, DEB and TGZ packages.
